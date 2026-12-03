@@ -11,6 +11,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         changed = 0
         for opp in Opportunity.objects.filter(status=Opportunity.Status.NEW):
+            if opp.signals.get("ai"):  # already read by the AI: keep its score and reply
+                continue
             points, signals = scoring.score(f"{opp.title}\n{opp.body}")
             if points != opp.score or signals != opp.signals:
                 opp.score, opp.signals = points, signals

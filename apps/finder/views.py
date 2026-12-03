@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.core.models import SiteSettings
 
 from .models import Opportunity, Source
-from .services import add_manual, make_reply
+from .services import add_manual, apply_ai, make_reply
 
 
 def inbox(request):
@@ -46,8 +46,9 @@ def mark(request, pk, status):
 @require_POST
 def redraft(request, pk):
     opp = get_object_or_404(Opportunity, pk=pk)
-    opp.draft_reply = make_reply(opp)
-    opp.save(update_fields=["draft_reply"])
+    if not apply_ai(opp):
+        opp.draft_reply = make_reply(opp)
+    opp.save(update_fields=["draft_reply", "score", "signals"])
     return redirect(request.POST.get("next") or "finder:inbox")
 
 

@@ -138,6 +138,18 @@ if not DEBUG:
 # Secret for /tick/?key=... (an external scheduler such as cron-job.org calls it to run scans on time).
 TICK_KEY = env("TICK_KEY", "")
 
+# Optional: Claude reads each post and writes the reply (keyword scoring and templates are used without it).
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
+AI_MODEL = env("AI_MODEL", "claude-opus-5-5")
+AI_MAX_PER_SCAN = int(env("AI_MAX_PER_SCAN", "40"))  # caps the cost of one scan
+
+# Optional: Reddit's official API (reddit.com/prefs/apps, "script" app). Reddit blocks most anonymous feed reading.
+REDDIT_CLIENT_ID = env("REDDIT_CLIENT_ID", "")
+REDDIT_CLIENT_SECRET = env("REDDIT_CLIENT_SECRET", "")
+
+# Optional: Calendly webhook signing key, so booked calls appear on the Leads board by themselves (paid Calendly).
+CALENDLY_SIGNING_KEY = env("CALENDLY_SIGNING_KEY", "")
+
 TESTING = len(os.sys.argv) > 1 and os.sys.argv[1] == "test"
 if TESTING:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

@@ -1,3 +1,4 @@
+import hashlib
 from urllib.parse import quote_plus
 
 from django.conf import settings
@@ -72,12 +73,25 @@ class Opportunity(models.Model):
                                    related_name="+")
     handled_at = models.DateTimeField(null=True, blank=True)
     manual = models.BooleanField(default=False, help_text="Added by hand (e.g. from a Facebook group).")
+    ref = models.CharField(max_length=12, blank=True, db_index=True,
+                           help_text="Short code put in the booking link, so a booked call can be traced to this post.")
 
     class Meta:
         ordering = ["-score", "-published_at"]
 
     def __str__(self):
         return self.title[:80]
+
+    @staticmethod
+    def make_ref(external_id):
+        return hashlib.md5((external_id or "").encode()).hexdigest()[:10]
+
+    def save(self, *args, **kwargs):
+        if not self.ref and self.external_id:
+            self.ref = self.make_ref(self.external_id)
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "ref"}
+        super().save(*args, **kwargs)
 
     @property
     def heat(self):

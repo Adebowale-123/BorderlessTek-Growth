@@ -71,17 +71,19 @@ def band(age):
     return "young" if age <= 8 else "middle" if age <= 12 else "teen"
 
 
-def tracked(url, source):
+def tracked(url, source, ref=""):
     """Add tracking tags to the booking link so you can see which posts bring families."""
     if not url:
         return ""
     parts = urlparse(url)
     query = dict(parse_qsl(parts.query))
     query.update({"utm_source": source or "community", "utm_medium": "reply", "utm_campaign": "lead-finder"})
+    if ref:  # comes back from Calendly with the booking, to match it to the post
+        query["utm_content"] = ref
     return urlunparse(parts._replace(query=urlencode(query)))
 
 
-def draft(signals, *, company="BorderlessTek", name="", booking_url="", source="community", seed=""):
+def draft(signals, *, company="BorderlessTek", name="", booking_url="", source="community", seed="", ref=""):
     """A friendly, useful reply. `seed` makes the wording vary from post to post but stay the same for one post."""
     pick = int(hashlib.md5((seed or "x").encode()).hexdigest(), 16)
     skills = signals.get("skills") or ["coding"]
@@ -98,7 +100,7 @@ def draft(signals, *, company="BorderlessTek", name="", booking_url="", source="
         f"To try things out first, {FREE[skill]}.",
         WHY_LIVE[pick // 7 % len(WHY_LIVE)],
     ]
-    link = tracked(booking_url, source)
+    link = tracked(booking_url, source, ref)
     disclosure = (f"(Full disclosure: I work with {company}. We run small live online classes in coding, animation "
                   f"and design for ages 6–16, and families join from the UK, Europe, North America and Australia.")
     disclosure += f" If it would help, you can book a free chat with our team here: {link})" if link else \

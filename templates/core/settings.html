@@ -36,6 +36,15 @@
     <button class="btn" type="submit" form="test-alert"><svg class="i"><use href="#i-send"/></svg>Send a test message</button>
   </div>
 </form>
+<details class="panel" open style="margin-top:18px">
+  <summary><span class="ico"><svg class="i"><use href="#i-check"/></svg></span><div><b>What's switched on</b><span class="sub">{{ ready_count }} of {{ readiness|length }} ready</span></div></summary>
+  <div class="panel-body">
+    {% for ok, label, how in readiness %}
+      <p class="small" style="margin:6px 0">{% if ok %}✅{% else %}⬜{% endif %} <b>{{ label }}</b>{% if not ok %} <span class="faint">· {{ how }}</span>{% endif %}</p>
+    {% endfor %}
+    {% if last_scan_at %}<p class="faint small" style="margin-top:10px">Last search: {{ last_scan_at|timesince }} ago.</p>{% endif %}
+  </div>
+</details>
 <form id="test-alert" method="post" action="{% url 'core:test_alert' %}">{% csrf_token %}</form>
 {% if not tick_key_set %}<p class="faint small" style="margin-top:18px">Automatic searching needs a scheduler link (TICK_KEY), set up during deployment.</p>{% endif %}
 {% endblock %}

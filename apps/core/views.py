@@ -122,7 +122,33 @@ def settings_page(request):
         form.save()
         messages.success(request, "Settings saved.")
         return redirect("core:settings")
-    return render(request, "core/settings.html", {"form": form, "tick_key_set": bool(settings.TICK_KEY)})
+    site = form.instance
+    readiness = readiness_checks(site)
+    return render(request, "core/settings.html", {"form": form, "tick_key_set": bool(settings.TICK_KEY),
+                                                  "readiness": readiness, "ready_count": sum(r[0] for r in readiness),
+                                                  "last_scan_at": site.last_scan_at})
+
+
+def readiness_checks(site):
+    """(ok, what, how to switch it on) for the Settings page."""
+    from apps.finder.services import reddit_api_enabled
+
+    recent = site.last_scan_at and timezone.now() - site.last_scan_at < timedelta(hours=site.scan_every_hours * 2 + 1)
+    return [
+        (bool(site.booking_url), "Booking link in replies", "add it above under Your business"),
+        (bool(site.telegram_bot_token and site.telegram_chat_id) or bool(site.email_list), "Daily summary",
+         "add Telegram details or an email address above, then Send a test message"),
+        (bool(settings.TICK_KEY) and bool(recent), "Automatic searching",
+         "cron-job.org must open /tick/?key=TICK_KEY every 30 minutes"),
+        (reddit_api_enabled(), "Reddit API keys", "set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET on Render; "
+                                                  "without them Reddit blocks most searches"),
+        (Source.objects.filter(is_active=True, kind=Source.Kind.GOOGLE_ALERT).exists(), "Google Alerts",
+         "add at least one Google Alert RSS feed on the Sources page"),
+        (bool(settings.ANTHROPIC_API_KEY), "AI reading and replies",
+         "set ANTHROPIC_API_KEY on Render (optional; keyword rules are used without it)"),
+        (bool(settings.CALENDLY_SIGNING_KEY), "Booked calls tracked automatically",
+         "optional, paid Calendly: webhook to /calendly/webhook/ and CALENDLY_SIGNING_KEY on Render"),
+    ]
 
 
 @staff_member_required

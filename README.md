@@ -8,7 +8,7 @@ call and enrolment.
 
 1. **Search.** Every few hours (`/tick/`, called by cron-job.org) it reads public parent communities on Reddit, your
    Google Alerts, and any RSS feeds you add.
-2. **Score.** Each post gets a score out of 100, based on:
+2. **Score.** Each post gets a score out of 100 (from Claude when `ANTHROPIC_API_KEY` is set), based on:
    - a parent talking about their child;
    - the child's age (6–16);
    - the topic (coding, Scratch, Python, game design, animation, design, robotics, AI, STEM);
@@ -16,7 +16,8 @@ call and enrolment.
    - interest in classes;
    - a target country.
 
-   Posts that look like adult learners, ads, or something else entirely are filtered out.
+   Posts that look like adult learners, ads, self-promotion or gift questions, or that aren't asking for anything,
+   stay out of the reply list.
 3. **Draft.** Each reply gives useful, age-appropriate advice and free resources first. It ends with an honest
    disclosure ("I work with BorderlessTek…") and a tracked link to book the onboarding call.
 4. **Review.** On **Parents to reply**, a team member opens the post, edits and copies the reply, posts it as
@@ -60,6 +61,20 @@ python -m venv .venv
    `+` in the key as `%2B`.
 4. In the app's **Settings**, add the onboarding call booking link (e.g. Calendly), the name to sign replies with,
    and the Telegram details for the daily summary.
+
+## Optional extras
+
+Each one switches itself on when its setting exists in Render's **Environment** tab. **Settings → What's switched
+on** shows which are active.
+
+| Setting | What it does |
+|---|---|
+| `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET` | Reads Reddit through its official API. Reddit now refuses most anonymous feed reading (403/404/429), so without these the Reddit sources find little. Create a "script" app at reddit.com/prefs/apps. |
+| `ANTHROPIC_API_KEY` | Claude reads each post the keyword filter lets through, scores it, and writes a reply specific to what the parent wrote. Up to `AI_MAX_PER_SCAN` posts per scan (default 40). If a call fails, the keyword score and template reply are used. `AI_MODEL` changes the model (default `claude-opus-5-5`). |
+| `CALENDLY_SIGNING_KEY` | Booked calls appear on the Leads board by themselves. Needs a paid Calendly plan: create a webhook for `invitee.created` and `invitee.canceled` pointing at `https://<app>.onrender.com/calendly/webhook/`, and paste its signing key here. Reply links carry `utm_content=<post code>`, so each booking is matched to the post the parent came from. |
+
+Google Alerts need no keys: create an alert at google.com/alerts (e.g. `"coding classes" "my son"`), choose
+**Deliver to: RSS feed**, and paste the feed address on the **Sources** page.
 
 ## Tests
 
